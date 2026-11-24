@@ -9,5 +9,8 @@
     "pull": "clasp pull"
   },
   "author": "José Gabriel Fideles Silva",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
+  }
 }

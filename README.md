@@ -67,11 +67,14 @@ listas de `Esforco` e `Integracao`.
 
 ### Opção 2: clasp (versionado)
 
+Ative antes a API do Apps Script em https://script.google.com/home/usersettings.
+
 ```bash
-npm install -g @google/clasp
-clasp login
-cp .clasp.json.example .clasp.json   # cole o scriptId (Configurações do projeto no editor)
-clasp push
+npm install
+npx clasp login
+npx clasp create-script --parentId <ID_DA_PLANILHA> --rootDir src   # sem --type, senão cria planilha nova
+git checkout src/appsscript.json   # o create sobrescreve o manifesto
+npx clasp push --force
 ```
 
 ## Testes
