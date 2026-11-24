@@ -57,6 +57,10 @@ function criarOuAtualizarAgendas() {
 
     if (p.corHex) agenda.setColor(p.corHex);
     if (p.descricao) agenda.setDescription(p.descricao);
+    // createCalendar cria a agenda em UTC; quem recebe a agenda compartilhada veria o fuso errado.
+    if (agenda.getTimeZone() !== Session.getScriptTimeZone()) {
+      agenda.setTimeZone(Session.getScriptTimeZone());
+    }
     aba.getRange(p.linha, col.idAgenda + 1).setValue(agenda.getId());
   });
 
@@ -83,6 +87,7 @@ function fazerBackupAgendaPrincipal() {
         new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy')}. Pode ser apagada depois da conferência.`,
       color: cfg.cor,
     });
+    agendaBackup.setTimeZone(Session.getScriptTimeZone());
     props.setProperty('BACKUP_ID', agendaBackup.getId());
     props.deleteProperty('BACKUP_CURSOR');
   }
