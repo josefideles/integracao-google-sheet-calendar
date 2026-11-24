@@ -1,0 +1,13 @@
+{
+  "name": "integracao-google-sheet-calendar",
+  "version": "1.0.0",
+  "description": "Apps Script que transforma linhas de uma planilha Google em eventos do Google Agenda, com uma agenda por projeto.",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "push": "clasp push",
+    "pull": "clasp pull"
+  },
+  "author": "José Gabriel Fideles Silva",
+  "license": "MIT"
+}
