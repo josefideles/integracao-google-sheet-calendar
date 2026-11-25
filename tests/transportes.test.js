@@ -10,7 +10,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ctx = vm.createContext({ console });
-for (const arquivo of ['Config.gs', 'Utils.gs', 'Transportes.gs']) {
+for (const arquivo of ['Config.gs', 'Utils.gs', 'Transportes.gs', 'Preparacao.gs']) {
   const codigo = fs.readFileSync(path.join(__dirname, '..', 'transportes-ufal', 'src', arquivo), 'utf8');
   vm.runInContext(codigo, ctx, { filename: arquivo });
 }
@@ -78,4 +78,17 @@ test('veículo sem lotação cadastrada (vagas vazias) não vai para a agenda', 
     () => ctx.montarEvento_(col, linha({ ...completa, veiculo: 'FIAT MOBI', lotacao: '', vagas: '' }), 'u'),
     /Lotação máxima, Vagas disponíveis/
   );
+});
+
+test('separador de argumentos segue o local da planilha', () => {
+  assert.strictEqual(ctx.separadorArgumentos_('pt_BR'), ';');
+  assert.strictEqual(ctx.separadorArgumentos_('es_ES'), ';');
+  assert.strictEqual(ctx.separadorArgumentos_('en_US'), ',');
+  assert.strictEqual(ctx.separadorArgumentos_('en'), ',');
+});
+
+test('número da coluna vira letra', () => {
+  assert.strictEqual(ctx.colunaParaLetra_(1), 'A');
+  assert.strictEqual(ctx.colunaParaLetra_(14), 'N');
+  assert.strictEqual(ctx.colunaParaLetra_(27), 'AA');
 });

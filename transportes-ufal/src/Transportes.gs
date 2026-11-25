@@ -182,7 +182,7 @@ function montarEvento_(col, v, urlPlanilha) {
 /** Abre a agenda configurada. Erro claro se não houver configuração ou acesso. */
 function abrirAgenda_() {
   const id = PropertiesService.getDocumentProperties().getProperty('AGENDA_ID');
-  if (!id) throw new Error('Nenhuma agenda configurada. Use Transportes > Configurar agenda.');
+  if (!id) throw new Error('Nenhuma agenda configurada. Use Transportes > Configurar > Configurar agenda.');
   const agenda = CalendarApp.getCalendarById(id);
   if (!agenda) {
     throw new Error(
@@ -215,22 +215,24 @@ function configurarAgenda() {
 
   const resp = ui.prompt(
     'Configurar agenda',
-    `Cole o ID de uma agenda existente (Configurações da agenda > Integrar agenda > ID da agenda),\n` +
-    `ou deixe em branco para criar a agenda "${CONFIG.nomeAgenda}" na sua conta.`,
+    'Cole o ID de uma agenda existente (Configurações da agenda > Integrar agenda > ID da agenda),\n' +
+    'ou digite um nome para criar uma agenda nova na sua conta.\n' +
+    `Em branco cria "${CONFIG.nomeAgenda}".`,
     ui.ButtonSet.OK_CANCEL
   );
   if (resp.getSelectedButton() !== ui.Button.OK) return;
 
   const informado = resp.getResponseText().trim();
   let agenda;
-  if (informado) {
+  // ID de agenda sempre tem "@" (ex.: ...@group.calendar.google.com); o resto é nome.
+  if (informado.indexOf('@') !== -1) {
     agenda = CalendarApp.getCalendarById(informado);
     if (!agenda) {
       ui.alert('Agenda não encontrada, ou sua conta não tem acesso a ela. Nada foi alterado.');
       return;
     }
   } else {
-    agenda = CalendarApp.createCalendar(CONFIG.nomeAgenda, {
+    agenda = CalendarApp.createCalendar(informado || CONFIG.nomeAgenda, {
       summary: 'Agendamentos de transporte da UFAL, Unidade Educacional de Penedo.',
       color: CONFIG.corAgenda,
     });

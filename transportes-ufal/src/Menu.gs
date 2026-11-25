@@ -6,8 +6,14 @@ function onOpen() {
     .createMenu('Transportes')
     .addItem('Enviar para a agenda', 'enviarParaAgenda')
     .addSeparator()
-    .addItem('Configurar agenda', 'configurarAgenda')
-    .addItem('Ver agenda configurada', 'mostrarAgenda')
+    .addSubMenu(
+      SpreadsheetApp.getUi()
+        .createMenu('Configurar')
+        .addItem('Configurar agenda', 'configurarAgenda')
+        .addItem('Ver agenda configurada', 'mostrarAgenda')
+        .addSeparator()
+        .addItem('Preparar planilha (colunas, fórmulas e listas)', 'prepararPlanilha')
+    )
     .addItem('Como usar', 'mostrarAjuda')
     .addToUi();
 }

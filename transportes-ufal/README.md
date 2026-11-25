@@ -4,6 +4,9 @@ Versão da integração para a planilha `AGENDAMENTO - TRANSPORTES - UFAL PENEDO
 aba `Agendamentos` vira um evento numa agenda compartilhada. O envio é manual, pelo menu
 **Transportes > Enviar para a agenda**. Não há backup nem gatilho de tempo.
 
+Testado em 25/11/2026 numa cópia convertida da planilha: preparação, criação, atualização,
+cancelamento, bloqueio de lotação excedida e recusa de linha incompleta.
+
 ## Arquivos
 
 | Arquivo | Conteúdo |
@@ -11,17 +14,48 @@ aba `Agendamentos` vira um evento numa agenda compartilhada. O envio é manual, 
 | `src/Config.gs` | Nome da aba, linha do cabeçalho (4), nomes das colunas, campos obrigatórios, nome da agenda |
 | `src/Utils.gs` | Normalização de texto, leitura de datas e horários |
 | `src/Transportes.gs` | Envio para a agenda, marcação automática de "Atualizar" ao editar, configuração da agenda |
+| `src/Preparacao.gs` | Prepara a planilha convertida: colunas, fórmulas, listas suspensas, formatos e aba Listas |
 | `src/Menu.gs` | Menu "Transportes" e a janela "Como usar" |
 | `src/appsscript.json` | Fuso (America/Maceio) e permissões |
+
+## Passo a passo na planilha do setor
+
+1. **Converter** (dono da planilha): abrir o .xlsx no Drive e usar Arquivo > Salvar como Planilhas
+   Google. O arquivo novo pertence a quem converteu, por isso o dono deve fazer. Renomear ou
+   arquivar o .xlsx antigo para ninguém continuar preenchendo nele.
+2. **Compartilhar** a planilha nova com quem vai instalar o script, como editor.
+3. **Instalar o script**: Extensões > Apps Script. Renomear o projeto para "Integração Transportes
+   Agenda". Criar um arquivo para cada `.gs` de `src/` com o mesmo nome e colar o conteúdo (o
+   `Código.gs` inicial pode ser apagado). Em Configurações do projeto, marcar "Mostrar arquivo de
+   manifesto appsscript.json" e colar o conteúdo de `src/appsscript.json`. Salvar.
+4. **Recarregar a planilha.** O menu **Transportes** aparece depois de Ajuda (pode levar alguns
+   segundos).
+5. **Transportes > Configurar > Preparar planilha.** Na primeira vez o Google pede autorização
+   (tela "app não verificado": Avançado > Acessar). Depois de autorizar, clicar de novo. O que faz:
+   - Agendamentos: cria `Integração` e `IdEvento`; fórmulas de `Lotação máxima` (busca na aba
+     Listas pelo veículo) e `Vagas disponíveis` (lotação menos passageiros) em todas as linhas;
+     listas suspensas de Veículo, Motorista e Integração; formatos de data, hora e número;
+     vagas negativas em vermelho; IdEvento protegido com aviso.
+   - Listas: FIAT MOBI como Utilitário com lotação 4; opções de Integração em H2:H5; orientação
+     movida para a coluna J, liberando as colunas de veículos (A a D) e motoristas (F).
+   - Pode ser rodado de novo sem estragar nada.
+6. **Transportes > Configurar > Configurar agenda**, feito pelo **dono definitivo da agenda**
+   (o setor). Em branco cria "Transportes UFAL Penedo" na conta de quem clicou; também aceita um
+   nome ou o ID de uma agenda existente.
+7. **Compartilhar a agenda** no Google Agenda: "Fazer alterações nos eventos" para quem vai clicar
+   em Enviar; "Ver todos os detalhes do evento" para quem só consulta.
+8. Testar com uma linha de simulação, enviar, conferir na agenda e cancelar (Integração =
+   Cancelar, Enviar).
 
 ## Colunas esperadas (linha 4, em qualquer ordem)
 
 `Data`, `Nº da requisição de transporte`, `Requisitante`, `Veículo`, `Nº de passageiros`,
 `Lotação máxima`, `Vagas disponíveis`, `Destino`, `Horário de saída`, `Horário de retorno`,
-`Motorista`, `Observações`, `Integração`, `IdEvento`.
+`Motorista`, `Observações`, `Integração`, `IdEvento` (as duas últimas são criadas pelo
+Preparar planilha).
 
-Acento, maiúsculas e espaços extras não importam. Grafia diferente (ex.: "Nº passageiros") faz o
-script parar com a mensagem "Colunas não encontradas", dizendo qual falta.
+Acento, maiúsculas e espaços extras não importam. Grafia diferente faz o script parar com a
+mensagem "Colunas não encontradas", dizendo qual falta.
 
 ## Regras
 
@@ -34,13 +68,19 @@ script parar com a mensagem "Colunas não encontradas", dizendo qual falta.
   motorista, passageiros e vagas, observações e link da planilha.
 - Editar uma linha já enviada marca `Atualizar` sozinho (gatilho simples, sem autorização); o
   próximo envio atualiza o evento. `Cancelar` apaga o evento no próximo envio.
+- Na lista suspensa de Veículo e Motorista, escolha a opção sugerida: digitar e apertar Tab pega
+  a primeira opção da lista, não necessariamente a digitada.
 
 ## Quem é dono do quê
 
 - O script fica **dentro da planilha**: vai junto com ela e o dono da planilha manda nele.
 - O código roda **com a conta de quem clica no menu**. Por isso o script não usa a "agenda padrão"
   de ninguém: ele usa a agenda cujo ID está salvo na planilha (menu Configurar agenda).
-- A agenda é de quem roda **Configurar agenda** deixando o campo em branco. Esse passo deve ser
-  feito pelo dono definitivo (o setor de transportes), não pelo bolsista.
-- Quem clica em **Enviar para a agenda** precisa ter permissão "Fazer alterações nos eventos" na
-  agenda. Quem só consulta precisa de "Ver todos os detalhes do evento".
+- A agenda é de quem roda **Configurar agenda** criando uma nova. Esse passo deve ser feito pelo
+  dono definitivo (o setor de transportes), não pelo bolsista.
+
+## Detalhes técnicos
+
+- Fórmulas escritas pelo script usam `;` como separador em planilhas com vírgula decimal (pt_BR)
+  e `,` nas demais (`separadorArgumentos_`). Em pt_BR, a vírgula dá "Erro de análise de fórmula".
+- Mesclagens que tocam a orientação antiga são desfeitas inteiras (desfazer só parte dá erro).
