@@ -6,7 +6,8 @@ Editar a linha atualiza o evento; trocar o projeto move o evento de agenda; marc
 
 Nasceu para organizar a agenda pessoal por frentes (faculdade, trabalho, projetos) e serve de base
 para a planilha de agendamento de transportes da UFAL, Unidade Educacional de Penedo
-(ver [docs/adaptacao-transportes-ufal.md](docs/adaptacao-transportes-ufal.md)).
+(versão em [transportes-ufal/](transportes-ufal/README.md); plano em
+[docs/adaptacao-transportes-ufal.md](docs/adaptacao-transportes-ufal.md)).
 
 ## O que faz
 

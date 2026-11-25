@@ -1,5 +1,7 @@
 # Adaptação: agendamento de transportes da UFAL Penedo
 
+> Implementada em [`transportes-ufal/`](../transportes-ufal/README.md) em 24/11/2026.
+
 Planilha de origem: `AGENDAMENTO - TRANSPORTES - UFAL PENEDO.xlsx` (aba `Agendamentos` e aba
 `Listas` com veículos, placas, tipos, lotação máxima e motoristas).
 
@@ -30,8 +32,7 @@ Planilha de origem: `AGENDAMENTO - TRANSPORTES - UFAL PENEDO.xlsx` (aba `Agendam
 3. Mover `Motorista` para depois de `Horário de retorno`.
 4. Adicionar as colunas técnicas `Integracao`, `IdEvento` e `IdAgenda` no fim.
 5. Trocar `CONFIG.colunas` pelos cabeçalhos da planilha de transportes e ajustar `montarEvento_`
-   (título e descrição). O cabeçalho dessa planilha começa na linha 3, não na 1: o script precisa
-   de uma constante `linhaCabecalho`.
+   (título e descrição). O cabeçalho dessa planilha fica na linha 4: o script usa a constante `linhaCabecalho`.
 6. Criar a agenda "Transportes UFAL Penedo" e compartilhar com as pessoas (Configurações da agenda >
    Compartilhar com pessoas específicas > "Ver todos os detalhes do evento").
 7. Testar com dados de simulação antes de usar com dados reais.

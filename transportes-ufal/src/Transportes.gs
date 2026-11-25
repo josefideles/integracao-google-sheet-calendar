@@ -1,0 +1,263 @@
+/**
+ * Sincronização da aba Agendamentos com a agenda de transportes.
+ *
+ * Coluna Integração:
+ *   (vazia)    ainda não foi para a agenda; entra quando todos os campos obrigatórios estiverem
+ *              preenchidos e alguém clicar em Transportes > Enviar para a agenda
+ *   Sim        já está na agenda
+ *   Atualizar  marcado sozinho quando uma linha "Sim" é editada; atualiza no próximo envio
+ *   Cancelar   o evento é apagado da agenda no próximo envio e a linha fica "Cancelado"
+ */
+
+/** Menu: envia para a agenda todas as linhas novas, alteradas ou canceladas. */
+function enviarParaAgenda() {
+  const ui = SpreadsheetApp.getUi();
+  const trava = LockService.getDocumentLock();
+  if (!trava.tryLock(30 * 1000)) {
+    ui.alert('Outra pessoa está enviando agora. Tente de novo em instantes.');
+    return;
+  }
+  try {
+    const agenda = abrirAgenda_();
+    const r = sincronizar_(agenda);
+    const linhas = [
+      `Criados: ${r.criados}`,
+      `Atualizados: ${r.atualizados}`,
+      `Cancelados: ${r.cancelados}`,
+    ];
+    if (r.pendencias.length) {
+      linhas.push('', 'Não enviados (passe o mouse na célula Integração para ver o motivo):');
+      linhas.push(...r.pendencias.slice(0, 15));
+      if (r.pendencias.length > 15) linhas.push(`... e mais ${r.pendencias.length - 15}.`);
+    }
+    ui.alert('Envio para a agenda', linhas.join('\n'), ui.ButtonSet.OK);
+  } catch (err) {
+    ui.alert('Não foi possível enviar', err.message, ui.ButtonSet.OK);
+  } finally {
+    trava.releaseLock();
+  }
+}
+
+/**
+ * Gatilho simples de edição (não precisa de autorização): se alguém muda uma linha que já está
+ * na agenda, ela passa para "Atualizar", e o próximo envio leva a mudança.
+ */
+function onEdit(e) {
+  const aba = e.range.getSheet();
+  if (aba.getName() !== CONFIG.aba || e.range.getLastRow() <= CONFIG.linhaCabecalho) return;
+
+  const cabecalho = aba.getRange(CONFIG.linhaCabecalho, 1, 1, aba.getLastColumn()).getDisplayValues()[0];
+  let col;
+  try {
+    col = mapearColunas(cabecalho, CONFIG.colunas);
+  } catch (err) {
+    return;
+  }
+  const colunaEditada = e.range.getColumn() - 1;
+  if (e.range.getNumColumns() === 1 &&
+      (colunaEditada === col.integracao || colunaEditada === col.idEvento)) return;
+
+  const primeira = Math.max(e.range.getRow(), CONFIG.linhaCabecalho + 1);
+  const ultima = e.range.getLastRow();
+  const celulas = aba.getRange(primeira, col.integracao + 1, ultima - primeira + 1, 1);
+  const valores = celulas.getValues();
+  let mudou = false;
+  valores.forEach((linha) => {
+    if (normalizar(linha[0]) === normalizar(CONFIG.status.integrado)) {
+      linha[0] = CONFIG.status.atualizar;
+      mudou = true;
+    }
+  });
+  if (mudou) celulas.setValues(valores);
+}
+
+// ---------------------------------------------------------------------------------------------
+
+function sincronizar_(agenda) {
+  const planilha = SpreadsheetApp.getActive();
+  const aba = planilha.getSheetByName(CONFIG.aba);
+  if (!aba) throw new Error(`Aba "${CONFIG.aba}" não encontrada.`);
+  const valores = aba.getDataRange().getDisplayValues();
+  const col = mapearColunas(valores[CONFIG.linhaCabecalho - 1], CONFIG.colunas);
+  const inicio = Date.now();
+  const r = { criados: 0, atualizados: 0, cancelados: 0, pendencias: [] };
+
+  for (let i = CONFIG.linhaCabecalho; i < valores.length; i++) {
+    if (Date.now() - inicio > CONFIG.tempoMaximoExecucaoMs) {
+      r.pendencias.push('Tempo esgotado: clique de novo para enviar o restante.');
+      break;
+    }
+    const v = valores[i];
+    const linha = i + 1;
+    const status = normalizar(v[col.integracao]);
+    if (status === normalizar(CONFIG.status.integrado)) continue;
+    if (status === normalizar(CONFIG.status.cancelado)) continue;
+    // Linha em branco da tabela: nada a fazer.
+    if (CONFIG.obrigatorios.every((campo) => vazio(v[col[campo]])) && status === '') continue;
+
+    const celulaStatus = aba.getRange(linha, col.integracao + 1);
+    const celulaId = aba.getRange(linha, col.idEvento + 1);
+    try {
+      const existente = vazio(v[col.idEvento]) ? null : agenda.getEventById(String(v[col.idEvento]).trim());
+
+      if (status === normalizar(CONFIG.status.cancelar)) {
+        if (existente) existente.deleteEvent();
+        celulaId.setValue('');
+        celulaStatus.setValue(CONFIG.status.cancelado).clearNote();
+        r.cancelados++;
+        continue;
+      }
+
+      const dados = montarEvento_(col, v, planilha.getUrl());
+      if (existente) {
+        existente.setTitle(dados.titulo);
+        existente.setTime(dados.inicio, dados.fim);
+        existente.setLocation(dados.local);
+        existente.setDescription(dados.descricao);
+        r.atualizados++;
+      } else {
+        const novo = agenda.createEvent(dados.titulo, dados.inicio, dados.fim, {
+          location: dados.local,
+          description: dados.descricao,
+        });
+        celulaId.setValue(novo.getId());
+        r.criados++;
+      }
+      celulaStatus.setValue(CONFIG.status.integrado).clearNote();
+    } catch (err) {
+      celulaStatus.setNote(`Não enviado: ${err.message}`);
+      r.pendencias.push(`Linha ${linha}: ${err.message}`);
+    }
+  }
+  return r;
+}
+
+/** Valida a linha e monta o evento. Lança erro com mensagem legível se algo estiver errado. */
+function montarEvento_(col, v, urlPlanilha) {
+  const faltando = CONFIG.obrigatorios.filter((campo) => vazio(v[col[campo]]));
+  if (faltando.length) {
+    throw new Error(`faltam ${faltando.map((c) => CONFIG.colunas[c]).join(', ')}.`);
+  }
+
+  const data = lerData(v[col.data]);
+  if (!data) throw new Error(`Data inválida: "${v[col.data]}". Use dd/mm/aaaa.`);
+  const saida = lerHorario(v[col.saida]);
+  if (!saida) throw new Error(`Horário de saída inválido: "${v[col.saida]}". Use hh:mm.`);
+  const retorno = lerHorario(v[col.retorno]);
+  if (!retorno) throw new Error(`Horário de retorno inválido: "${v[col.retorno]}". Use hh:mm.`);
+
+  const vagas = lerNumero(v[col.vagas]);
+  if (vagas === null) throw new Error(`Vagas disponíveis inválidas: "${v[col.vagas]}".`);
+  if (vagas < 0) {
+    throw new Error(`lotação excedida: ${v[col.passageiros]} passageiros para ${v[col.lotacao]} lugares.`);
+  }
+
+  const inicio = comHorario(data, saida);
+  let fim = comHorario(data, retorno);
+  // Retorno igual ou antes da saída: a viagem volta no dia seguinte.
+  if (fim <= inicio) fim = somarDias(fim, 1);
+
+  const texto = (campo) => String(v[col[campo]]).trim();
+  const descricao = [
+    `Requisição: ${texto('requisicao')}`,
+    `Requisitante: ${texto('requisitante')}`,
+    `Motorista: ${texto('motorista')}`,
+    `Passageiros: ${texto('passageiros')} de ${texto('lotacao')} (vagas disponíveis: ${texto('vagas')})`,
+  ];
+  if (!vazio(v[col.observacoes])) descricao.push('', `Observações: ${texto('observacoes')}`);
+  descricao.push('', `Planilha de agendamentos: ${urlPlanilha}`);
+
+  return {
+    titulo: `${texto('veiculo')} - ${texto('destino')} (${texto('requisitante')})`,
+    inicio,
+    fim,
+    local: texto('destino'),
+    descricao: descricao.join('\n'),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Agenda
+
+/** Abre a agenda configurada. Erro claro se não houver configuração ou acesso. */
+function abrirAgenda_() {
+  const id = PropertiesService.getDocumentProperties().getProperty('AGENDA_ID');
+  if (!id) throw new Error('Nenhuma agenda configurada. Use Transportes > Configurar agenda.');
+  const agenda = CalendarApp.getCalendarById(id);
+  if (!agenda) {
+    throw new Error(
+      `Sua conta (${Session.getActiveUser().getEmail() || 'atual'}) não tem acesso à agenda de ` +
+      'transportes. Peça ao dono da agenda para compartilhá-la com você com a permissão ' +
+      '"Fazer alterações nos eventos".'
+    );
+  }
+  return agenda;
+}
+
+/**
+ * Menu: liga a planilha a uma agenda. Deixe em branco para criar a agenda "Transportes UFAL
+ * Penedo" na conta de quem está clicando, ou cole o ID de uma agenda existente.
+ * Deve ser feito uma vez, por quem vai ser o dono da agenda.
+ */
+function configurarAgenda() {
+  const ui = SpreadsheetApp.getUi();
+  const props = PropertiesService.getDocumentProperties();
+  const atual = props.getProperty('AGENDA_ID');
+  if (atual) {
+    const agenda = CalendarApp.getCalendarById(atual);
+    const resp = ui.alert(
+      'Agenda já configurada',
+      `Agenda atual: ${agenda ? agenda.getName() : '(sem acesso)'}\nID: ${atual}\n\nTrocar de agenda?`,
+      ui.ButtonSet.YES_NO
+    );
+    if (resp !== ui.Button.YES) return;
+  }
+
+  const resp = ui.prompt(
+    'Configurar agenda',
+    `Cole o ID de uma agenda existente (Configurações da agenda > Integrar agenda > ID da agenda),\n` +
+    `ou deixe em branco para criar a agenda "${CONFIG.nomeAgenda}" na sua conta.`,
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (resp.getSelectedButton() !== ui.Button.OK) return;
+
+  const informado = resp.getResponseText().trim();
+  let agenda;
+  if (informado) {
+    agenda = CalendarApp.getCalendarById(informado);
+    if (!agenda) {
+      ui.alert('Agenda não encontrada, ou sua conta não tem acesso a ela. Nada foi alterado.');
+      return;
+    }
+  } else {
+    agenda = CalendarApp.createCalendar(CONFIG.nomeAgenda, {
+      summary: 'Agendamentos de transporte da UFAL, Unidade Educacional de Penedo.',
+      color: CONFIG.corAgenda,
+    });
+    agenda.setTimeZone(Session.getScriptTimeZone());
+  }
+
+  // Linhas já enviadas apontam para eventos da agenda antiga.
+  if (atual && atual !== agenda.getId()) {
+    ui.alert('Atenção: as linhas marcadas "Sim" continuam na agenda antiga. Apague a coluna IdEvento ' +
+      'e a coluna Integração delas para reenviar à agenda nova.');
+  }
+
+  props.setProperty('AGENDA_ID', agenda.getId());
+  ui.alert(
+    'Agenda configurada',
+    `Agenda: ${agenda.getName()}\n\nPróximo passo: no Google Agenda, compartilhe esta agenda ` +
+    '("Ver todos os detalhes do evento" para quem só consulta; "Fazer alterações nos eventos" ' +
+    'para quem vai clicar em Enviar para a agenda).',
+    ui.ButtonSet.OK
+  );
+}
+
+function mostrarAgenda() {
+  const id = PropertiesService.getDocumentProperties().getProperty('AGENDA_ID');
+  const agenda = id ? CalendarApp.getCalendarById(id) : null;
+  SpreadsheetApp.getUi().alert(
+    id ? `Agenda: ${agenda ? agenda.getName() : '(sua conta não tem acesso)'}\nID: ${id}`
+       : 'Nenhuma agenda configurada.'
+  );
+}
