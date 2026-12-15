@@ -1,4 +1,17 @@
 /**
+ * Transportes UFAL Penedo: planilha de agendamentos -> Google Agenda.
+ *
+ * Autor: José Gabriel Fideles Silva
+ * Bolsista do NTI, UFAL Campus Arapiraca - U. E. Penedo (2026)
+ * E-mail: jose.fideles@arapiraca.ufal.br
+ * GitHub: https://github.com/josefideles
+ * LinkedIn: https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/
+ *
+ * Copyright (c) 2026 José Gabriel Fideles Silva. Licença MIT: o uso, a cópia e a modificação
+ * são livres, desde que este aviso de autoria seja mantido.
+ */
+
+/**
  * Prepara a planilha convertida do .xlsx para a integração. Roda uma vez pelo menu
  * Transportes > Configurar > Preparar planilha, e pode ser rodada de novo sem estragar nada:
  * só cria o que falta e reescreve fórmulas, listas suspensas e formatos.

@@ -1,4 +1,17 @@
 /**
+ * Transportes UFAL Penedo: planilha de agendamentos -> Google Agenda.
+ *
+ * Autor: José Gabriel Fideles Silva
+ * Bolsista do NTI, UFAL Campus Arapiraca - U. E. Penedo (2026)
+ * E-mail: jose.fideles@arapiraca.ufal.br
+ * GitHub: https://github.com/josefideles
+ * LinkedIn: https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/
+ *
+ * Copyright (c) 2026 José Gabriel Fideles Silva. Licença MIT: o uso, a cópia e a modificação
+ * são livres, desde que este aviso de autoria seja mantido.
+ */
+
+/**
  * Sincronização da aba Agendamentos com a agenda de transportes.
  *
  * Coluna Integração:
@@ -108,7 +121,7 @@ function sincronizar_(agenda) {
         continue;
       }
 
-      const dados = montarEvento_(col, v, planilha.getUrl());
+      const dados = montarEvento_(col, v);
       if (existente) {
         existente.setTitle(dados.titulo);
         existente.setTime(dados.inicio, dados.fim);
@@ -133,7 +146,7 @@ function sincronizar_(agenda) {
 }
 
 /** Valida a linha e monta o evento. Lança erro com mensagem legível se algo estiver errado. */
-function montarEvento_(col, v, urlPlanilha) {
+function montarEvento_(col, v) {
   const faltando = CONFIG.obrigatorios.filter((campo) => vazio(v[col[campo]]));
   if (faltando.length) {
     throw new Error(`faltam ${faltando.map((c) => CONFIG.colunas[c]).join(', ')}.`);
@@ -165,10 +178,9 @@ function montarEvento_(col, v, urlPlanilha) {
     `Passageiros: ${texto('passageiros')} de ${texto('lotacao')} (vagas disponíveis: ${texto('vagas')})`,
   ];
   if (!vazio(v[col.observacoes])) descricao.push('', `Observações: ${texto('observacoes')}`);
-  descricao.push('', `Planilha de agendamentos: ${urlPlanilha}`);
 
   return {
-    titulo: `${texto('veiculo')} - ${texto('destino')} (${texto('requisitante')})`,
+    titulo: `REQ ${texto('requisicao')} - ${texto('destino')} - ${texto('motorista')} (VAGAS: ${texto('vagas')})`,
     inicio,
     fim,
     local: texto('destino'),

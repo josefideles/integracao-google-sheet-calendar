@@ -1,4 +1,17 @@
 /**
+ * Transportes UFAL Penedo: planilha de agendamentos -> Google Agenda.
+ *
+ * Autor: José Gabriel Fideles Silva
+ * Bolsista do NTI, UFAL Campus Arapiraca - U. E. Penedo (2026)
+ * E-mail: jose.fideles@arapiraca.ufal.br
+ * GitHub: https://github.com/josefideles
+ * LinkedIn: https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/
+ *
+ * Copyright (c) 2026 José Gabriel Fideles Silva. Licença MIT: o uso, a cópia e a modificação
+ * são livres, desde que este aviso de autoria seja mantido.
+ */
+
+/**
  * Menu "Transportes" na barra da planilha (aparece depois de "Ajuda").
  */
 function onOpen() {
@@ -22,7 +35,7 @@ function mostrarAjuda() {
   const html = HtmlService.createHtmlOutput(
     '<div style="font-family:Arial,sans-serif;font-size:13px;line-height:1.5">' +
     '<p><b>Cada linha da aba Agendamentos vira um evento</b> na agenda de transportes, com o título ' +
-    '"VEÍCULO - DESTINO (REQUISITANTE)".</p>' +
+    '"REQ Nº DA REQUISIÇÃO - DESTINO - MOTORISTA (VAGAS: X)", em que X são as vagas disponíveis.</p>' +
     '<p><b>Para enviar:</b> preencha todos os campos (Observações é opcional) e clique em ' +
     'Transportes &gt; Enviar para a agenda.</p>' +
     '<p><b>Coluna Integração:</b><br>' +
@@ -32,7 +45,13 @@ function mostrarAjuda() {
     'Cancelar = escolha esta opção e clique em Enviar para apagar o evento da agenda</p>' +
     '<p>Retorno antes do horário de saída é entendido como volta no dia seguinte.</p>' +
     '<p>Se uma linha não for enviada, passe o mouse na célula Integração: a nota diz o motivo.</p>' +
-    '<p><b>Não edite a coluna IdEvento.</b> Ela liga a linha ao evento.</p></div>'
-  ).setWidth(440).setHeight(380);
+    '<p><b>Não edite a coluna IdEvento.</b> Ela liga a linha ao evento.</p>' +
+    '<p style="margin-top:14px;font-size:11px;color:#888">Desenvolvido por José Gabriel Fideles Silva, ' +
+    'bolsista do NTI, UFAL Campus Arapiraca - U. E. Penedo (2026). ' +
+    '<a href="mailto:jose.fideles@arapiraca.ufal.br" style="color:#888">E-mail</a> · ' +
+    '<a href="https://github.com/josefideles" target="_blank" style="color:#888">GitHub</a> · ' +
+    '<a href="https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/" target="_blank" ' +
+    'style="color:#888">LinkedIn</a></p></div>'
+  ).setWidth(440).setHeight(440);
   SpreadsheetApp.getUi().showModalDialog(html, 'Como usar');
 }

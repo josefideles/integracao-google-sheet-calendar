@@ -62,10 +62,14 @@ mensagem "Colunas não encontradas", dizendo qual falta.
 - Obrigatórios: todos, exceto `Observações`. Linha incompleta não é enviada e ganha uma nota na
   célula `Integração` dizendo o que falta.
 - Vagas disponíveis negativas (lotação excedida) bloqueiam o envio da linha.
-- Retorno igual ou antes da saída = volta no dia seguinte. Viagem de mais de um dia não cabe numa
-  linha só (há uma única coluna `Data`).
-- Título: `VEÍCULO - DESTINO (REQUISITANTE)`. Local: destino. Descrição: requisição, requisitante,
-  motorista, passageiros e vagas, observações e link da planilha.
+- Retorno igual ou antes da saída = volta no dia seguinte.
+- Título: `REQ <nº da requisição> - DESTINO - MOTORISTA (VAGAS: <vagas disponíveis>)`, com cada
+  valor exatamente como está na célula. Local: destino. Descrição: requisição, requisitante,
+  motorista, passageiros e vagas, e observações. O link da planilha não vai para o evento: quem
+  vê a agenda não precisa chegar à planilha.
+- Eventos enviados antes de uma mudança de título só mudam quando a linha é reenviada: marque
+  `Atualizar` na coluna `Integração` e clique em Enviar para a agenda.
+- Viagem de mais de um dia vira dois eventos (duas linhas): a ida e a volta.
 - Editar uma linha já enviada marca `Atualizar` sozinho (gatilho simples, sem autorização); o
   próximo envio atualiza o evento. `Cancelar` apaga o evento no próximo envio.
 - Na lista suspensa de Veículo e Motorista, escolha a opção sugerida: digitar e apertar Tab pega
@@ -84,3 +88,11 @@ mensagem "Colunas não encontradas", dizendo qual falta.
 - Fórmulas escritas pelo script usam `;` como separador em planilhas com vírgula decimal (pt_BR)
   e `,` nas demais (`separadorArgumentos_`). Em pt_BR, a vírgula dá "Erro de análise de fórmula".
 - Mesclagens que tocam a orientação antiga são desfeitas inteiras (desfazer só parte dá erro).
+
+## Autoria
+
+Desenvolvido por **José Gabriel Fideles Silva**, bolsista do NTI, UFAL Campus Arapiraca - U. E.
+Penedo (2026). E-mail institucional: jose.fideles@arapiraca.ufal.br ·
+[GitHub](https://github.com/josefideles) ·
+[LinkedIn](https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/).
+Licença MIT: uso, cópia e modificação livres, mantendo o aviso de autoria.

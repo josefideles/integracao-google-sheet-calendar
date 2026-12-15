@@ -42,40 +42,41 @@ test('acha as colunas pelo nome, com acento, caixa ou espaço diferentes', () =>
 });
 
 test('linha completa vira evento com título, horários e descrição', () => {
-  const d = ctx.montarEvento_(col, linha(completa), 'https://planilha');
-  assert.strictEqual(d.titulo, 'MERCEDES-BENZ/SPRINTER - Maceió (ADALBERTO)');
+  const d = ctx.montarEvento_(col, linha(completa));
+  assert.strictEqual(d.titulo, 'REQ 2681/2026 - Maceió - DANIEL LISBOA DOS SANTOS (VAGAS: 5)');
   assert.strictEqual(d.inicio.getHours(), 6);
   assert.strictEqual(d.fim.getHours(), 18);
   assert.strictEqual(d.fim.getDate(), 26);
   assert.match(d.descricao, /Motorista: DANIEL LISBOA DOS SANTOS/);
   assert.match(d.descricao, /Passageiros: 10 de 15 \(vagas disponíveis: 5\)/);
   assert.doesNotMatch(d.descricao, /Observações/);
+  assert.doesNotMatch(d.descricao, /https?:|Planilha de agendamentos/);
 });
 
 test('retorno antes da saída termina no dia seguinte', () => {
-  const d = ctx.montarEvento_(col, linha({ ...completa, saida: '20:00', retorno: '02:00' }), 'u');
+  const d = ctx.montarEvento_(col, linha({ ...completa, saida: '20:00', retorno: '02:00' }));
   assert.strictEqual(d.fim.getDate(), 27);
 });
 
 test('observações são opcionais e vão para a descrição', () => {
-  const d = ctx.montarEvento_(col, linha({ ...completa, observacoes: 'Levar crachás' }), 'u');
+  const d = ctx.montarEvento_(col, linha({ ...completa, observacoes: 'Levar crachás' }));
   assert.match(d.descricao, /Observações: Levar crachás/);
 });
 
 test('falta de campo obrigatório lista o que falta', () => {
-  assert.throws(() => ctx.montarEvento_(col, linha({ ...completa, motorista: '' }), 'u'), /Motorista/);
+  assert.throws(() => ctx.montarEvento_(col, linha({ ...completa, motorista: '' })), /Motorista/);
 });
 
 test('lotação excedida não vai para a agenda', () => {
   assert.throws(
-    () => ctx.montarEvento_(col, linha({ ...completa, passageiros: '18', vagas: '-3' }), 'u'),
+    () => ctx.montarEvento_(col, linha({ ...completa, passageiros: '18', vagas: '-3' })),
     /lotação excedida/
   );
 });
 
 test('veículo sem lotação cadastrada (vagas vazias) não vai para a agenda', () => {
   assert.throws(
-    () => ctx.montarEvento_(col, linha({ ...completa, veiculo: 'FIAT MOBI', lotacao: '', vagas: '' }), 'u'),
+    () => ctx.montarEvento_(col, linha({ ...completa, veiculo: 'FIAT MOBI', lotacao: '', vagas: '' })),
     /Lotação máxima, Vagas disponíveis/
   );
 });
@@ -91,4 +92,10 @@ test('número da coluna vira letra', () => {
   assert.strictEqual(ctx.colunaParaLetra_(1), 'A');
   assert.strictEqual(ctx.colunaParaLetra_(14), 'N');
   assert.strictEqual(ctx.colunaParaLetra_(27), 'AA');
+});
+
+test('título usa requisição e vagas como estão na célula', () => {
+  const d = ctx.montarEvento_(col, linha({ ...completa, requisicao: '045/2026-B' }));
+  assert.match(d.titulo, /^REQ 045\/2026-B - /);
+  assert.match(d.titulo, /\(VAGAS: 5\)$/);
 });
