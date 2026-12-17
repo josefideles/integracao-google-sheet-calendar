@@ -26,6 +26,7 @@ function onOpen() {
         .addItem('Ver agenda configurada', 'mostrarAgenda')
         .addSeparator()
         .addItem('Preparar planilha (colunas, fórmulas e listas)', 'prepararPlanilha')
+        .addItem('Atualizar opções do formulário (veículos e motoristas)', 'atualizarOpcoesFormulario')
     )
     .addItem('Como usar', 'mostrarAjuda')
     .addToUi();
@@ -43,6 +44,9 @@ function mostrarAjuda() {
     'Sim = já está na agenda<br>' +
     'Atualizar = a linha mudou depois do envio (marcado sozinho); clique em Enviar<br>' +
     'Cancelar = escolha esta opção e clique em Enviar para apagar o evento da agenda</p>' +
+    '<p><b>Avaliação:</b> a descrição de cada evento traz um link do formulário de avaliação com os ' +
+    'dados da viagem já preenchidos. Mudou a lista de veículos ou motoristas na aba Listas? Use ' +
+    'Transportes &gt; Configurar &gt; Atualizar opções do formulário.</p>' +
     '<p>Retorno antes do horário de saída é entendido como volta no dia seguinte.</p>' +
     '<p>Se uma linha não for enviada, passe o mouse na célula Integração: a nota diz o motivo.</p>' +
     '<p><b>Não edite a coluna IdEvento.</b> Ela liga a linha ao evento.</p>' +
@@ -52,6 +56,6 @@ function mostrarAjuda() {
     '<a href="https://github.com/josefideles" target="_blank" style="color:#888">GitHub</a> · ' +
     '<a href="https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/" target="_blank" ' +
     'style="color:#888">LinkedIn</a></p></div>'
-  ).setWidth(440).setHeight(440);
+  ).setWidth(440).setHeight(500);
   SpreadsheetApp.getUi().showModalDialog(html, 'Como usar');
 }

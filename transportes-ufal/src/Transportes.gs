@@ -38,6 +38,11 @@ function enviarParaAgenda() {
       `Atualizados: ${r.atualizados}`,
       `Cancelados: ${r.cancelados}`,
     ];
+    if (r.avisos.length) {
+      linhas.push('', 'Enviados sem o link de avaliação:');
+      linhas.push(...r.avisos.slice(0, 10));
+      if (r.avisos.length > 10) linhas.push(`... e mais ${r.avisos.length - 10}.`);
+    }
     if (r.pendencias.length) {
       linhas.push('', 'Não enviados (passe o mouse na célula Integração para ver o motivo):');
       linhas.push(...r.pendencias.slice(0, 15));
@@ -96,7 +101,16 @@ function sincronizar_(agenda) {
   const valores = aba.getDataRange().getDisplayValues();
   const col = mapearColunas(valores[CONFIG.linhaCabecalho - 1], CONFIG.colunas);
   const inicio = Date.now();
-  const r = { criados: 0, atualizados: 0, cancelados: 0, pendencias: [] };
+  const r = { criados: 0, atualizados: 0, cancelados: 0, pendencias: [], avisos: [] };
+
+  // O formulário nunca trava a agenda: se não abrir, os eventos saem sem o link.
+  let avaliacao = null;
+  let erroAvaliacao = '';
+  try {
+    avaliacao = abrirAvaliacao_();
+  } catch (err) {
+    erroAvaliacao = err.message;
+  }
 
   for (let i = CONFIG.linhaCabecalho; i < valores.length; i++) {
     if (Date.now() - inicio > CONFIG.tempoMaximoExecucaoMs) {
@@ -125,6 +139,15 @@ function sincronizar_(agenda) {
       }
 
       const dados = montarEvento_(col, v);
+      let aviso = erroAvaliacao;
+      if (avaliacao) {
+        try {
+          const link = linkAvaliacao_(avaliacao, valoresDaLinha_(col, v), lerData(v[col.data]));
+          dados.descricao = comLinkAvaliacao_(dados.descricao, link);
+        } catch (err) {
+          aviso = err.message;
+        }
+      }
       if (existente) {
         existente.setTitle(dados.titulo);
         existente.setTime(dados.inicio, dados.fim);
@@ -140,12 +163,23 @@ function sincronizar_(agenda) {
         r.criados++;
       }
       celulaStatus.setValue(CONFIG.status.integrado).clearNote();
+      if (aviso) {
+        celulaStatus.setNote(`Enviado sem o link de avaliação: ${aviso}`);
+        r.avisos.push(`Linha ${linha}: ${aviso}`);
+      }
     } catch (err) {
       celulaStatus.setNote(`Não enviado: ${err.message}`);
       r.pendencias.push(`Linha ${linha}: ${err.message}`);
     }
   }
   return r;
+}
+
+/** { chave: texto da célula, sem espaços nas pontas } para cada coluna do CONFIG. */
+function valoresDaLinha_(col, v) {
+  const valores = {};
+  Object.keys(col).forEach((chave) => { valores[chave] = String(v[col[chave]]).trim(); });
+  return valores;
 }
 
 /** Valida a linha e monta o evento. Lança erro com mensagem legível se algo estiver errado. */

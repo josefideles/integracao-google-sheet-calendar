@@ -9,8 +9,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const ctx = vm.createContext({ console });
-for (const arquivo of ['Config.gs', 'Utils.gs', 'Transportes.gs', 'Preparacao.gs']) {
+// FormApp falso: só os tipos de pergunta, usados por respostaDoItem_ e definirOpcoes_.
+const FormApp = { ItemType: { TEXT: 'TEXT', PARAGRAPH_TEXT: 'PARAGRAPH_TEXT', DATE: 'DATE',
+  MULTIPLE_CHOICE: 'MULTIPLE_CHOICE', LIST: 'LIST', CHECKBOX: 'CHECKBOX', SCALE: 'SCALE' } };
+const ctx = vm.createContext({ console, FormApp });
+for (const arquivo of ['Config.gs', 'Utils.gs', 'Transportes.gs', 'Preparacao.gs', 'Avaliacao.gs']) {
   const codigo = fs.readFileSync(path.join(__dirname, '..', 'transportes-ufal', 'src', arquivo), 'utf8');
   vm.runInContext(codigo, ctx, { filename: arquivo });
 }
@@ -123,4 +126,83 @@ test('editar Avaliação numa linha enviada não marca Atualizar; editar Destino
   };
   assert.strictEqual(rodar('Avaliação'), null);
   assert.deepStrictEqual(rodar('Destino'), [['Atualizar']]);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Avaliação (formulário)
+
+/** Pergunta falsa: guarda o que o script preencheu ou gravou. */
+const pergunta = (titulo, tipo) => {
+  const item = { titulo, tipo, opcoes: null, getTitle: () => titulo, getType: () => tipo };
+  const comResposta = { createResponse: (valor) => ({ titulo, valor }), setChoiceValues: (o) => { item.opcoes = o; } };
+  ['asTextItem', 'asParagraphTextItem', 'asDateItem', 'asMultipleChoiceItem', 'asListItem', 'asCheckboxItem']
+    .forEach((m) => { item[m] = () => comResposta; });
+  return item;
+};
+const perguntasDoFormulario = () => [
+  pergunta('Nº da requisição de transporte', 'TEXT'), pergunta('Data da viagem', 'DATE'),
+  pergunta('Destino', 'TEXT'), pergunta('Motorista', 'MULTIPLE_CHOICE'),
+  pergunta('Veículo', 'MULTIPLE_CHOICE'), pergunta('Nome do requisitante', 'TEXT'),
+  pergunta('Nome do avaliador', 'TEXT'), pergunta('Cordialidade e atendimento do motorista', 'MULTIPLE_CHOICE'),
+];
+
+test('acha as perguntas pelo título, sem diferenciar acento nem maiúscula', () => {
+  const itens = ctx.indexarPerguntas_(perguntasDoFormulario(), ctx.CONFIG.avaliacao.perguntas);
+  assert.deepStrictEqual(Object.keys(itens).sort(),
+    ['data', 'destino', 'motorista', 'requisicao', 'requisitante', 'veiculo']);
+  const renomeada = perguntasDoFormulario().filter((i) => i.getTitle() !== 'Destino');
+  assert.throws(() => ctx.indexarPerguntas_(renomeada, ctx.CONFIG.avaliacao.perguntas), /Destino/);
+});
+
+test('link pré-preenche os dados da viagem e deixa o avaliador em branco', () => {
+  const preenchido = [];
+  const resposta = {
+    withItemResponse: (r) => { preenchido.push(r); return resposta; },
+    toPrefilledUrl: () => 'https://docs.google.com/forms/d/e/x/viewform?usp=pp_url',
+  };
+  const avaliacao = {
+    form: { createResponse: () => resposta },
+    itens: ctx.indexarPerguntas_(perguntasDoFormulario(), ctx.CONFIG.avaliacao.perguntas),
+  };
+  const v = linha(completa);
+  const data = ctx.lerData(completa.data);
+  const url = ctx.linkAvaliacao_(avaliacao, ctx.valoresDaLinha_(col, v), data);
+  assert.match(url, /viewform\?usp=pp_url/);
+  const porTitulo = Object.fromEntries(preenchido.map((r) => [r.titulo, r.valor]));
+  assert.strictEqual(porTitulo['Nº da requisição de transporte'], '2681/2026');
+  assert.strictEqual(porTitulo['Data da viagem'], data);
+  assert.strictEqual(porTitulo['Motorista'], 'DANIEL LISBOA DOS SANTOS');
+  assert.strictEqual(porTitulo['Veículo'], 'MERCEDES-BENZ/SPRINTER');
+  assert.strictEqual(porTitulo['Nome do requisitante'], 'ADALBERTO');
+  assert.ok(!('Nome do avaliador' in porTitulo));
+});
+
+test('pergunta de tipo não suportado dá erro legível', () => {
+  assert.throws(() => ctx.respostaDoItem_(pergunta('Destino', 'SCALE'), 'x'), /tipo que o script não preenche/);
+});
+
+test('link vai para o fim da descrição', () => {
+  const d = ctx.comLinkAvaliacao_('Requisição: 1', 'https://f');
+  assert.strictEqual(d, 'Requisição: 1\n\nAvaliar a viagem (depois do retorno): https://f');
+});
+
+test('opções saem da aba Listas sem vazias nem repetidas', () => {
+  const valores = [
+    ['Veículo', 'Placa', 'Tipo', '', '', 'Motoristas'],
+    ['MITSUBISHI/L200 TRITON', 'ORD', 'Utilitário', '4', '', 'JOSE ANTONIO DE SOUZA'],
+    ['FIAT MOBI', '', 'Utilitário', '4', '', ' jose antonio de souza '],
+    ['', '', '', '', '', 'DANIEL LISBOA DOS SANTOS'],
+    ['FIAT MOBI', '', '', '', '', ''],
+  ];
+  const o = ctx.extrairOpcoes_(valores, ctx.CONFIG.avaliacao.listas);
+  assert.deepStrictEqual([...o.veiculo], ['MITSUBISHI/L200 TRITON', 'FIAT MOBI']);
+  assert.deepStrictEqual([...o.motorista], ['JOSE ANTONIO DE SOUZA', 'DANIEL LISBOA DOS SANTOS']);
+  assert.throws(() => ctx.extrairOpcoes_([['Veículo'], ['X']], ctx.CONFIG.avaliacao.listas), /Motoristas/);
+});
+
+test('opções são gravadas na pergunta; tipo errado dá erro', () => {
+  const item = pergunta('Motorista', 'MULTIPLE_CHOICE');
+  ctx.definirOpcoes_(item, ['A', 'B']);
+  assert.deepStrictEqual(item.opcoes, ['A', 'B']);
+  assert.throws(() => ctx.definirOpcoes_(pergunta('Motorista', 'TEXT'), ['A']), /não é de múltipla escolha/);
 });

@@ -15,6 +15,7 @@ cancelamento, bloqueio de lotação excedida e recusa de linha incompleta.
 | `src/Utils.gs` | Normalização de texto, leitura de datas e horários |
 | `src/Transportes.gs` | Envio para a agenda, marcação automática de "Atualizar" ao editar, configuração da agenda |
 | `src/Preparacao.gs` | Prepara a planilha convertida: colunas, fórmulas, listas suspensas, formatos e aba Listas |
+| `src/Avaliacao.gs` | Link pré-preenchido do formulário de avaliação na descrição do evento e atualização das opções de Veículo e Motorista |
 | `src/Menu.gs` | Menu "Transportes" e a janela "Como usar" |
 | `src/appsscript.json` | Fuso (America/Maceio) e permissões |
 
@@ -76,6 +77,32 @@ mensagem "Colunas não encontradas", dizendo qual falta.
   próximo envio atualiza o evento. `Cancelar` apaga o evento no próximo envio.
 - Na lista suspensa de Veículo e Motorista, escolha a opção sugerida: digitar e apertar Tab pega
   a primeira opção da lista, não necessariamente a digitada.
+
+## Formulário de avaliação
+
+O formulário de avaliação fica **vinculado à planilha** (as respostas caem na aba
+`Respostas Avaliacao`). O script acha o formulário sozinho (`getFormUrl`), sem ID para configurar.
+
+- **Link na agenda:** cada evento enviado ganha no fim da descrição o link "Avaliar a viagem",
+  com requisição, data, destino, motorista, veículo e requisitante já preenchidos. O avaliador
+  confere, preenche o nome dele e avalia. Eventos enviados antes só ganham o link depois de
+  `Atualizar` + Enviar.
+- **Se o formulário falhar** (desvinculado, pergunta renomeada, sem permissão), o evento sai mesmo
+  assim, sem o link. A célula `Integração` ganha uma nota e o resumo do envio avisa.
+- **Opções de Veículo e Motorista:** menu **Transportes > Configurar > Atualizar opções do
+  formulário**. Copia as colunas `Veículo` e `Motoristas` (linha 1 da aba Listas) para o
+  formulário, depois de pedir confirmação. Só roda quando alguém clica. A opção "Outro" do
+  formulário continua como está (serve para veículo ou motorista de fora da frota).
+- **O que exige mexer no script:** renomear no formulário uma pergunta pré-preenchida (os títulos
+  ficam em `CONFIG.avaliacao.perguntas`) ou renomear os cabeçalhos da aba Listas. Mudar opções,
+  descrição ou perguntas de avaliação não exige nada.
+- **Na planilha:** pergunta nova no formulário vira coluna nova na aba de respostas, inserida antes
+  das colunas extras (a `Status da Requisição` anda para a direita sozinha). As fórmulas que leem
+  a aba de respostas usam a coluna inteira (`'Respostas Avaliacao'!C:C`), porque cada resposta
+  insere uma linha e empurraria uma referência como `C2:C`. Na aba de respostas a fórmula é por
+  linha, sem `ARRAYFORMULA`: a tabela repete a fórmula a cada resposta.
+- **Permissão:** o envio passa a usar o formulário. Quem clica em Enviar precisa ser editor do
+  formulário e autorizar de novo na primeira vez.
 
 ## Quem é dono do quê
 

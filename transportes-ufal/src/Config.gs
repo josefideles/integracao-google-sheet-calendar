@@ -52,6 +52,27 @@ const CONFIG = {
     'destino', 'saida', 'retorno', 'motorista',
   ],
 
+  /**
+   * Formulário de avaliação vinculado à planilha. `perguntas`: título de cada pergunta que o link
+   * da agenda preenche, com as mesmas chaves de `colunas`. `listas`: cabeçalho (linha 1 da aba
+   * Listas) de onde saem as opções de Veículo e Motorista.
+   */
+  avaliacao: {
+    perguntas: {
+      requisicao: 'Nº da requisição de transporte',
+      data: 'Data da viagem',
+      destino: 'Destino',
+      motorista: 'Motorista',
+      veiculo: 'Veículo',
+      requisitante: 'Nome do requisitante',
+    },
+    abaListas: 'Listas',
+    listas: {
+      veiculo: 'Veículo',
+      motorista: 'Motoristas',
+    },
+  },
+
   /** Valores da coluna Integração. Vazia = ainda não foi para a agenda. */
   status: {
     integrado: 'Sim',
