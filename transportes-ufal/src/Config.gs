@@ -40,6 +40,12 @@ const CONFIG = {
     idEvento: 'IdEvento',
   },
 
+  /**
+   * Colunas fora da agenda: editar uma delas numa linha já enviada não marca "Atualizar".
+   * Não são obrigatórias; se não existirem na planilha, nada muda.
+   */
+  ignorarNaEdicao: ['Avaliação', 'IdAvaliacao'],
+
   /** Todos os campos são obrigatórios, exceto Observações e as colunas de controle. */
   obrigatorios: [
     'data', 'requisicao', 'requisitante', 'veiculo', 'passageiros', 'lotacao', 'vagas',

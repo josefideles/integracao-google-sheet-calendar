@@ -35,7 +35,7 @@ function mostrarAjuda() {
   const html = HtmlService.createHtmlOutput(
     '<div style="font-family:Arial,sans-serif;font-size:13px;line-height:1.5">' +
     '<p><b>Cada linha da aba Agendamentos vira um evento</b> na agenda de transportes, com o título ' +
-    '"REQ Nº DA REQUISIÇÃO - DESTINO - MOTORISTA (VAGAS: X)", em que X são as vagas disponíveis.</p>' +
+    '"DESTINO/REQUISITANTE". Requisição, veículo, motorista e vagas ficam na descrição do evento.</p>' +
     '<p><b>Para enviar:</b> preencha todos os campos (Observações é opcional) e clique em ' +
     'Transportes &gt; Enviar para a agenda.</p>' +
     '<p><b>Coluna Integração:</b><br>' +

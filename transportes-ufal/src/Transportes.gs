@@ -69,6 +69,9 @@ function onEdit(e) {
   const colunaEditada = e.range.getColumn() - 1;
   if (e.range.getNumColumns() === 1 &&
       (colunaEditada === col.integracao || colunaEditada === col.idEvento)) return;
+  // Colunas que não vão para a agenda (ex.: Avaliação) não pedem reenvio.
+  const ignoradas = CONFIG.ignorarNaEdicao.map(normalizar);
+  if (e.range.getNumColumns() === 1 && ignoradas.indexOf(normalizar(cabecalho[colunaEditada])) !== -1) return;
 
   const primeira = Math.max(e.range.getRow(), CONFIG.linhaCabecalho + 1);
   const ultima = e.range.getLastRow();
@@ -174,13 +177,15 @@ function montarEvento_(col, v) {
   const descricao = [
     `Requisição: ${texto('requisicao')}`,
     `Requisitante: ${texto('requisitante')}`,
+    `Local: ${texto('destino')}`,
+    `Veículo: ${texto('veiculo')}`,
     `Motorista: ${texto('motorista')}`,
     `Passageiros: ${texto('passageiros')} de ${texto('lotacao')} (vagas disponíveis: ${texto('vagas')})`,
   ];
   if (!vazio(v[col.observacoes])) descricao.push('', `Observações: ${texto('observacoes')}`);
 
   return {
-    titulo: `REQ ${texto('requisicao')} - ${texto('destino')} - ${texto('motorista')} (VAGAS: ${texto('vagas')})`,
+    titulo: `${texto('destino')}/${texto('requisitante')}`,
     inicio,
     fim,
     local: texto('destino'),

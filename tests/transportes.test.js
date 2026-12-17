@@ -43,10 +43,13 @@ test('acha as colunas pelo nome, com acento, caixa ou espaço diferentes', () =>
 
 test('linha completa vira evento com título, horários e descrição', () => {
   const d = ctx.montarEvento_(col, linha(completa));
-  assert.strictEqual(d.titulo, 'REQ 2681/2026 - Maceió - DANIEL LISBOA DOS SANTOS (VAGAS: 5)');
+  assert.strictEqual(d.titulo, 'Maceió/ADALBERTO');
   assert.strictEqual(d.inicio.getHours(), 6);
   assert.strictEqual(d.fim.getHours(), 18);
   assert.strictEqual(d.fim.getDate(), 26);
+  assert.match(d.descricao, /Requisição: 2681\/2026/);
+  assert.match(d.descricao, /Local: Maceió/);
+  assert.match(d.descricao, /Veículo: MERCEDES-BENZ\/SPRINTER/);
   assert.match(d.descricao, /Motorista: DANIEL LISBOA DOS SANTOS/);
   assert.match(d.descricao, /Passageiros: 10 de 15 \(vagas disponíveis: 5\)/);
   assert.doesNotMatch(d.descricao, /Observações/);
@@ -94,8 +97,30 @@ test('número da coluna vira letra', () => {
   assert.strictEqual(ctx.colunaParaLetra_(27), 'AA');
 });
 
-test('título usa requisição e vagas como estão na célula', () => {
-  const d = ctx.montarEvento_(col, linha({ ...completa, requisicao: '045/2026-B' }));
-  assert.match(d.titulo, /^REQ 045\/2026-B - /);
-  assert.match(d.titulo, /\(VAGAS: 5\)$/);
+test('título usa destino e requisitante como estão na célula', () => {
+  const d = ctx.montarEvento_(col, linha({ ...completa, destino: ' Arapiraca (Campus) ', requisitante: 'MARIA S.' }));
+  assert.strictEqual(d.titulo, 'Arapiraca (Campus)/MARIA S.');
+});
+
+test('editar Avaliação numa linha enviada não marca Atualizar; editar Destino marca', () => {
+  const cab = [...cabecalho, 'Avaliação'];
+  const rodar = (colunaEditada) => {
+    const status = [['Sim']];
+    let gravado = null;
+    const aba = {
+      getName: () => 'Agendamentos',
+      getLastColumn: () => cab.length,
+      // Linha 4 = cabeçalho; as outras = célula Integração da linha editada.
+      getRange: (l) => (l === 4
+        ? { getDisplayValues: () => [cab] }
+        : { getValues: () => status, setValues: (v) => { gravado = v; } }),
+    };
+    ctx.onEdit({ range: {
+      getSheet: () => aba, getRow: () => 5, getLastRow: () => 5,
+      getColumn: () => cab.indexOf(colunaEditada) + 1, getNumColumns: () => 1,
+    } });
+    return gravado;
+  };
+  assert.strictEqual(rodar('Avaliação'), null);
+  assert.deepStrictEqual(rodar('Destino'), [['Atualizar']]);
 });

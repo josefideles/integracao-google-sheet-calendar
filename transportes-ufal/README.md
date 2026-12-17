@@ -63,12 +63,14 @@ mensagem "Colunas não encontradas", dizendo qual falta.
   célula `Integração` dizendo o que falta.
 - Vagas disponíveis negativas (lotação excedida) bloqueiam o envio da linha.
 - Retorno igual ou antes da saída = volta no dia seguinte.
-- Título: `REQ <nº da requisição> - DESTINO - MOTORISTA (VAGAS: <vagas disponíveis>)`, com cada
-  valor exatamente como está na célula. Local: destino. Descrição: requisição, requisitante,
-  motorista, passageiros e vagas, e observações. O link da planilha não vai para o evento: quem
+- Título: `DESTINO/REQUISITANTE`, com cada valor exatamente como está na célula (formato pedido
+  pelo setor de transportes em 12/2026). Local: destino. Descrição: requisição, requisitante,
+  local, veículo, motorista, passageiros e vagas, e observações. O link da planilha não vai para o evento: quem
   vê a agenda não precisa chegar à planilha.
 - Eventos enviados antes de uma mudança de título só mudam quando a linha é reenviada: marque
   `Atualizar` na coluna `Integração` e clique em Enviar para a agenda.
+- Colunas `Avaliação` e `IdAvaliacao` (opcionais) ficam fora da agenda: editar uma delas não marca
+  `Atualizar`.
 - Viagem de mais de um dia vira dois eventos (duas linhas): a ida e a volta.
 - Editar uma linha já enviada marca `Atualizar` sozinho (gatilho simples, sem autorização); o
   próximo envio atualiza o evento. `Cancelar` apaga o evento no próximo envio.
