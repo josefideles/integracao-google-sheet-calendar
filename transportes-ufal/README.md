@@ -16,6 +16,7 @@ cancelamento, bloqueio de lotação excedida e recusa de linha incompleta.
 | `src/Transportes.gs` | Envio para a agenda, marcação automática de "Atualizar" ao editar, configuração da agenda |
 | `src/Preparacao.gs` | Prepara a planilha convertida: colunas, fórmulas, listas suspensas, formatos e aba Listas |
 | `src/Avaliacao.gs` | Link pré-preenchido do formulário de avaliação na descrição do evento e atualização das opções de Veículo e Motorista |
+| `src/Relatorio.gs` | Monta a aba Relatório: filtros, cartões, tabelas, critérios da avaliação e gráficos (depois disso, tudo é fórmula) |
 | `src/Menu.gs` | Menu "Transportes" e a janela "Como usar" |
 | `src/appsscript.json` | Fuso (America/Maceio) e permissões |
 
@@ -103,6 +104,33 @@ O formulário de avaliação fica **vinculado à planilha** (as respostas caem n
   linha, sem `ARRAYFORMULA`: a tabela repete a fórmula a cada resposta.
 - **Permissão:** o envio passa a usar o formulário. Quem clica em Enviar precisa ser editor do
   formulário e autorizar de novo na primeira vez.
+
+## Aba Relatório
+
+**Transportes > Configurar > Criar/recriar aba Relatório** monta a aba como a primeira da planilha.
+Depois disso não precisa rodar de novo: tudo é fórmula e se atualiza sozinho. Rodar de novo apaga
+e remonta a aba (pede confirmação; os filtros voltam para "Todos").
+
+- **Filtros (linha 7, fixa no topo):** Motorista, Veículo, Destino, Requisitante, Cargo / Vínculo,
+  Data início e Data fim. "Todos" = sem filtro; datas vazias = todo o período. Cargo só existe nas
+  respostas, então filtra só o bloco de avaliações.
+- **Agendamentos (esquerda):** viagens, com e sem avaliação, % avaliadas, passageiros, ocupação
+  média, destinos e requisitantes; tabelas por motorista e por veículo (com nota média) e os 10
+  destinos e requisitantes que mais aparecem.
+- **Avaliações (direita):** avaliações válidas, nota geral, média do motorista e do veículo; os 8
+  critérios com média, quantas notas 1 a 5 e a mais votada com percentual; últimos relatos.
+- **Gráficos:** viagens por motorista, por veículo e por destino.
+- Destino e requisitante são agrupados sem diferença de maiúscula, acento e espaços ("Maceió",
+  "MACEIO" e "maceio " contam juntos e aparecem como MACEIO).
+- Avaliação válida = o nº da requisição existe em Agendamentos. As outras ficam fora de todos os
+  números e aparecem em "Requisições não encontradas", para corrigir o nº na aba de respostas ou
+  pedir nova resposta.
+- As notas são lidas como número (escala linear 1 a 5) ou como texto que começa pelo número
+  ("4 – Bom").
+- As colunas AB a BJ ficam ocultas: são as listas dos filtros e as bases filtradas. Não apague.
+- A aba tem proteção só com aviso: editar fora dos filtros mostra um alerta.
+- Renomear uma pergunta do formulário ou um cabeçalho de Agendamentos exige ajustar `CONFIG`
+  (`colunas` e `relatorio`) e recriar a aba.
 
 ## Quem é dono do quê
 

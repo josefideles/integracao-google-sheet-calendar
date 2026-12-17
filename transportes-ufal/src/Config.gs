@@ -73,6 +73,40 @@ const CONFIG = {
     },
   },
 
+  /**
+   * Aba Relatório (Relatorio.gs). `respostas`: cabeçalhos da linha 1 da aba de respostas do
+   * formulário. Os critérios são as 8 notas, 4 do motorista e 4 do veículo, aceitas como número
+   * (escala linear) ou como texto que começa pelo número ("4 – Bom").
+   */
+  relatorio: {
+    aba: 'Relatório',
+    abaRespostas: 'Respostas Avaliacao',
+    respostas: {
+      carimbo: 'Carimbo de data/hora',
+      requisicao: 'Nº da requisição de transporte',
+      data: 'Data da viagem',
+      destino: 'Destino',
+      motorista: 'Motorista',
+      veiculo: 'Veículo',
+      requisitante: 'Nome do requisitante',
+      avaliador: 'Nome do avaliador',
+      cargo: 'Cargo / Vínculo',
+      relato: 'Relatos de problemas mecânicos, ocorrências ou sugestões',
+    },
+    criteriosMotorista: [
+      'Cordialidade e atendimento do motorista',
+      'Respeito às leis de trânsito',
+      'Atenção ao volante',
+      'Prudência e segurança na condução',
+    ],
+    criteriosVeiculo: [
+      'Limpeza e higienização interna e externa do veículo',
+      'Conforto do veículo',
+      'Funcionamento do ar-condicionado',
+      'Estado aparente de conservação e segurança mecânica (pneus, freios, ruídos)',
+    ],
+  },
+
   /** Valores da coluna Integração. Vazia = ainda não foi para a agenda. */
   status: {
     integrado: 'Sim',

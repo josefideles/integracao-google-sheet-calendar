@@ -26,6 +26,7 @@ function onOpen() {
         .addItem('Ver agenda configurada', 'mostrarAgenda')
         .addSeparator()
         .addItem('Preparar planilha (colunas, fórmulas e listas)', 'prepararPlanilha')
+        .addItem('Criar/recriar aba Relatório', 'criarRelatorio')
         .addItem('Atualizar opções do formulário (veículos e motoristas)', 'atualizarOpcoesFormulario')
     )
     .addItem('Como usar', 'mostrarAjuda')
@@ -47,6 +48,9 @@ function mostrarAjuda() {
     '<p><b>Avaliação:</b> a descrição de cada evento traz um link do formulário de avaliação com os ' +
     'dados da viagem já preenchidos. Mudou a lista de veículos ou motoristas na aba Listas? Use ' +
     'Transportes &gt; Configurar &gt; Atualizar opções do formulário.</p>' +
+    '<p><b>Relatório:</b> a aba Relatório resume viagens e avaliações, com filtros na linha 7 ' +
+    '(Todos = sem filtro; datas vazias = todo o período). Se a aba quebrar, use Transportes &gt; ' +
+    'Configurar &gt; Criar/recriar aba Relatório.</p>' +
     '<p>Retorno antes do horário de saída é entendido como volta no dia seguinte.</p>' +
     '<p>Se uma linha não for enviada, passe o mouse na célula Integração: a nota diz o motivo.</p>' +
     '<p><b>Não edite a coluna IdEvento.</b> Ela liga a linha ao evento.</p>' +
@@ -56,6 +60,6 @@ function mostrarAjuda() {
     '<a href="https://github.com/josefideles" target="_blank" style="color:#888">GitHub</a> · ' +
     '<a href="https://www.linkedin.com/in/jos%C3%A9-gabriel-fideles-silva-066a0a350/" target="_blank" ' +
     'style="color:#888">LinkedIn</a></p></div>'
-  ).setWidth(440).setHeight(500);
+  ).setWidth(440).setHeight(560);
   SpreadsheetApp.getUi().showModalDialog(html, 'Como usar');
 }
